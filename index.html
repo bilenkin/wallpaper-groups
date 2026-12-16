@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9e4fa,#16112b);--pan:light-dark(#fbf9ff,#221a40);--ink:light-dark(#221a45,#eee9ff);--mute:light-dark(#5e5487,#a99fd4);--rune:light-dark(#3a1f8f,#ece2ff);--glow:light-dark(#b9a6f066,#9d7bffcc);--acc:light-dark(#b0258a,#ff8ad8);--accs:light-dark(#f7dff0,#4a2346);--sup:light-dark(#5b3fc4,#a48bff);--supt:light-dark(#e1dafa,#2e2457);--line:light-dark(#d3caf2,#3a2f66)}
+:root{color-scheme:dark;--bg:light-dark(#e9e4fa,#16112b);--pan:light-dark(#fbf9ff,#221a40);--ink:light-dark(#221a45,#eee9ff);--mute:light-dark(#5e5487,#a99fd4);--rune:light-dark(#3a1f8f,#ece2ff);--glow:light-dark(#b9a6f066,#9d7bffcc);--acc:light-dark(#b0258a,#ff8ad8);--accs:light-dark(#f7dff0,#4a2346);--sup:light-dark(#5b3fc4,#a48bff);--supt:light-dark(#e1dafa,#2e2457);--line:light-dark(#d3caf2,#3a2f66)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
@@ -37,7 +37,7 @@ header p{margin:6px 0 0;max-width:68ch}
 .bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
 </style>
 <header class="wrap">
-  <p>Drag between the dots to draw a rune. When your rune is done, press <b>Finish rune</b>. Then choose spells to write an incantation, and press <b>Cast</b> to speak it over your rune.</p>
+<p></p>
 </header>
 
 <style>
@@ -724,7 +724,7 @@ function renderBook(){
    if(f.recipe)inc=`${incant([id.slice(2)])}<span class="mute small" style="padding:0 6px">and</span>${incant(f.recipe)}`;
    return `<div class="page done${f.nw?' nw':''}">${f.k?thumb(f.k):''}<div style="flex:1"><h3><span class="ck" aria-label="Complete">✓</span> ${esc(t)}${gg}${f.nw?' <span class="nb">new</span>':''}</h3>${task}${inc?`<div class="inc">${inc}</div>`:''}${w?`<p class="wis">${w}</p>`:''}</div></div>`}
   const open=reqOpen(q);
-  return `<div class="page no${open?'':' asleep'}"><div><h3><span class="ck" aria-hidden="true">○</span> ${esc(t)}${gg}</h3>${task}${open?'':`<p class="small mute">Wakes at ${reqAt(q)} pages.</p>`}</div></div>`}).join('');
+  return `<div class="page no${open?'':' asleep'}"><div><h3><span class="ck" aria-hidden="true">○</span> ${esc(t)}${gg}</h3>${open?task:`<p class="small mute">Wakes at ${reqAt(q)===1?'1 page':reqAt(q)+' pages'}.</p>`}</div></div>`}).join('');
 }
 // which stones an element has been found on
 const marks=e=>{const f=st.el[e];if(!hxOpen()||!f)return'';return ` <span class="mute small" title="Found on: ${[f.sq?'Square stone':'',f.hx?'Honeycomb stone':''].filter(Boolean).join(', ')}">${f.sq?'▢':''}${f.hx?'⬡':''}</span>`};
@@ -837,13 +837,12 @@ document.addEventListener('click',e=>{
  else if(t.id==='lgo')compare();
 });
 $('all').checked=!!st.all;$('all').onchange=e=>{st.all=e.target.checked;save();renderStatic();renderLive()};
-// light / dark: follows the device until chosen here; kept apart from progress so Reset leaves it alone
-const mq=matchMedia('(prefers-color-scheme: dark)');
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':mq.matches};
+// light / dark: dark unless light is chosen here; kept apart from progress so Reset leaves it alone
+const isDark=()=>document.documentElement.dataset.theme!=='light';
 const themeLabel=()=>{$('theme').textContent=isDark()?'☀ Light mode':'☾ Dark mode'};
 try{const t=localStorage.getItem('runes-spells-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 $('theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('runes-spells-theme',t)}catch(e){}themeLabel()};
-mq.addEventListener('change',themeLabel);themeLabel();
+themeLabel();
 let armed=0;$('reset').onclick=()=>{
  if(!armed){armed=1;$('reset').textContent='Click again to erase the spellbook and shelf';setTimeout(()=>{armed=0;$('reset').textContent='Reset progress'},4000);return}
  st=fresh0();save();$('notes').value='';$('all').checked=false;armed=0;$('reset').textContent='Reset progress';poolOn=false;

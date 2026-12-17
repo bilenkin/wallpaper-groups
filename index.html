@@ -405,7 +405,7 @@ const ENT=[
  {id:'still',t:'Still Waters',d:()=>`Draw a rune of your own that ${G('mh')} leaves exactly as it was. Runes from the shelf don’t count.`,q:'mh'},
  {id:'apart',t:'Nothing in Common',d:()=>`Cast ${G('and')} with a partner and get an empty altar, though neither rune was empty.`,q:'and'},
  {id:'cross',t:'Crossroads',d:()=>`Start from a Neutral rune and bring it back to exactly where it started using at least three different spells, without passing through the starting rune on the way.`,q:'mv'},
- {id:'orderchaos',t:'Order from Chaos',d:()=>`Bind two Neutral runes together (the rune on the altar and its partner) and make a Galvanic rune.`,q:'or'},
+ {id:'orderchaos',t:'Order from Chaos',d:()=>`Bind two Neutral runes together (the rune on the altar and its partner) and make a Grassland rune.`,q:'or'},
  {id:'chaosorder',t:'Chaos from Order',d:()=>`Bind two runes of the same element, not Neutral, and make a Neutral rune.`,q:'or'},
  {id:'el4',t:'Apprentice of Elements',d:()=>`Find runes of 4 different elements.`,q:'el'},
  {id:'el8',t:'Adept of Elements',d:()=>`Find runes of 8 different elements.`,q:'el'},
@@ -420,7 +420,7 @@ const ENT=[
  {id:'endless',t:'The Endless Road',d:()=>`Find a rune that ${G('dr')} does not change at all. The empty and full runes don’t count.`,q:'dr'},
  {id:'glide',t:'The Wandering Mirror',d:()=>`Find a rune that ${G('mh')} changes, but that ${G('mh')}${G('dd')}${G('dd')} brings back to exactly where it started.`,q:'dd'},
  {id:'third',t:'A Third of the Way',d:()=>`On the Honeycomb stone, draw a rune of your own that comes back to itself after two casts of ${G('hturn')} in a row, but not after one.`,q:'hturn'},
- {id:'squarepeg',t:'Square Peg',d:()=>`Make an Alluvial rune on the Honeycomb stone.`,q:'hx'},
+ {id:'squarepeg',t:'Square Peg',d:()=>`Make a Savanna rune on the Honeycomb stone.`,q:'hx'},
  {id:'twins',t:'Mirror Twins',d:()=>`Find two runes of different elements that both have threefold turns and mirrors.`,q:'hx'},
  {id:'identity',t:'Empty Words',d:()=>`In the Lab: show that an incantation of two or more spells does exactly the same as Silence.`,q:'lab'},
  {id:'tworoads',t:'Two Roads',d:()=>`In the Lab: show that two incantations with no spells in common do exactly the same thing.`,q:'lab'},
@@ -435,23 +435,23 @@ const ETITLE=Object.fromEntries(ENT.map(e=>[e.id,esc(e.t)+(e.g?' '+word(e.g):'')
 // where A is one of the stone's turns/mirrors and t a shift. The kind of wallpaper group is the
 // rune's element. 12 kinds can occur on the Square stone and 14 on the Honeycomb: 17 in all.
 const EL={
- neutral:{n:'Neutral',w:'p1',c:['#7a6c5c','#c9bba8']},
- oceanic:{n:'Oceanic',w:'p2',c:['#1d5fc4','#5aa8ff']},
- sylvan:{n:'Sylvan',w:'pm',c:['#237a3a','#63d77a']},
- alluvial:{n:'Alluvial',w:'pg',c:['#633d11','#ab8355']},
- saturnine:{n:'Saturnine',w:'cm',c:['#0d7b82','#4fd6dd']},
- blazing:{n:'Blazing',w:'pmm',c:['#c04a12','#ff8b52']},
- penumbral:{n:'Penumbral',w:'pmg',c:['#654c8f','#7558a3']},
- frozen:{n:'Frozen',w:'pgg',c:['#1b7fa6','#7fd3f5']},
- crystalline:{n:'Crystalline',w:'cmm',c:['#fff8b0','#fff8b0']},
- galvanic:{n:'Galvanic',w:'p4',c:['#8f6b00','#ffd84a']},
- ferrous:{n:'Ferrous',w:'p4g',c:['#838ea6','#838ea6']},
- orphic:{n:'Orphic',w:'p4m',c:['#b0258a','#ff8ad8']},
- gossamer:{n:'Gossamer',w:'p3',c:['#a3366b','#f59cc6']},       
- prismatic:{n:'Prismatic',w:'p3m1',c:['#fa4848','#fa4848']},
- aeolian:{n:'Aeolian',w:'p31m',c:['#c2453f','#ff9a8a']},        
+ neutral:{n:'Neutral',w:'p1',c:['#6e6e6e','#b4b4b4']},
+ farmland:{n:'Farmland',w:'p2',c:['#9a7d00','#f0d04a']},
+ deciduous_forest:{n:'Deciduous Forest',w:'pm',c:['#237a3a','#63d77a']},
+ savanna:{n:'Savanna',w:'pg',c:['#9a4a1a','#e07a45']},
+ rainforest:{n:'Rainforest',w:'cm',c:['#087a5c','#2ee0a8']},
+ desert:{n:'Desert',w:'pmm',c:['#a8834a','#ecd29a']},
+ swamp:{n:'Swamp',w:'pmg',c:['#5a5f2a','#a3a85c']},
+ tundra:{n:'Tundra',w:'pgg',c:['#6f8fa6','#cfe6f2']},
+ boreal_forest:{n:'Boreal Forest',w:'cmm',c:['#2f4f3a','#8fb39a']},
+ grassland:{n:'Grassland',w:'p4',c:['#4f8f1a','#9be04f']},
+ heath:{n:'Heath',w:'p4g',c:['#7a4a9a','#c39ae0']},
+ city:{n:'City',w:'p4m',c:['#b0258a','#ff8ad8']},
+ lake:{n:'Lake',w:'p3',c:['#1a6fc4','#5aaaff']},
+ river:{n:'River',w:'p3m1',c:['#0e8fa8','#4fd8ee']},
+ ocean:{n:'Ocean',w:'p31m',c:['#2a3fa8','#7a8cff']},
  solar:{n:'Solar',w:'p6',c:['#a66300','#ffb547']},
- celestial:{n:'Celestial',w:'p6m',c:['#24203f','#f4f1ff']}
+ astral:{n:'Astral',w:'p6m',c:['#24203f','#f4f1ff']}
 };
 const ELO=Object.keys(EL),W2E=Object.fromEntries(ELO.map(e=>[EL[e].w,e]));
 const elc=e=>`light-dark(${EL[e].c[0]},${EL[e].c[1]})`;

@@ -84,6 +84,7 @@ header p{margin:6px 0 0;max-width:68ch}
 #saverow.on{display:flex}
 #msg{min-height:1.6em;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--supt);text-align:center}
 #msg:empty{background:none}
+#msg .inc{display:inline-flex;vertical-align:-3px;margin:0 4px}
 .grp{margin-top:14px}.grp:first-child{margin-top:0}
 .grp h3{margin-bottom:8px}
 .spells{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
@@ -93,6 +94,9 @@ header p{margin:6px 0 0;max-width:68ch}
 .spell[disabled]{opacity:.45;border-style:dashed;cursor:not-allowed}
 .spell.mys .gl{color:var(--acc)}
 .spell .rc{font-size:12px;color:var(--mute)}
+.spell .nm{font-size:12px;line-height:1.2;color:var(--mute)}
+.qbox .chip{transition:background .2s,color .2s}
+.qbox .chip.on{background:var(--sup);color:var(--bg);box-shadow:0 0 0 3px var(--glow)}
 .partner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)}
 .partner .th{width:60px;height:60px}
 .th{display:block;width:64px;height:64px;background:var(--bg);border-radius:8px}
@@ -282,53 +286,71 @@ const HX=mkStone({id:'hx',name:'Honeycomb stone',N:6,DIRS:[[1,0],[0,1],[-1,1]],c
  wall:[-3,21,-2*S3,4*S3]});
 const gk=k=>(k.length===SQ.M?SQ:HX);
 
-// ---------- glyphs (after the paleo-Hebrew letters) ----------
+// ---------- glyphs ----------
+// The everyday spells have pictures of what they do. The elder spells keep old letters
+// (after the paleo-Hebrew alphabet), since working out what they do is the game.
+// A glyph is a stroke path, or {d: stroke path, m: dashed guide (mirror line, radius),
+// f: filled shape, r: its fill rule, w: stroke width}.
+const C1='M66 50 A30 30 0 1 1 6 50 A30 30 0 1 1 66 50',C2='M94 50 A30 30 0 1 1 34 50 A30 30 0 1 1 94 50',LENS='M50 23.5 A30 30 0 0 1 50 76.5 A30 30 0 0 1 50 23.5 Z',VENN=C1+' '+C2;
 const GL={
- dalet:'M72 12 V88 M72 18 L28 48 L72 56',
- tet:'M86 50 A36 36 0 1 1 14 50 A36 36 0 1 1 86 50 M26 26 L74 74 M74 26 L26 74',
- het:'M28 14 H72 V86 H28 Z M28 50 H72',
- zayin:'M28 14 H72 M50 14 V86 M28 86 H72',
- he2:'M32 12 V34 Q32 50 50 50 H68 M68 12 V88',
- he:'M28 14 H72 V86 H28 M38 50 H72',
- samekh:'M50 8 V92 M28 26 H72 M28 50 H72 M28 74 H72',
+ // elder letters
  shin:'M22 14 L38 86 L50 40 L62 86 L78 14',
  taw:'M28 28 L72 72 M72 28 L28 72',
- lamed:'M32 12 V86 H74',
- gimel:'M26 18 H72 L40 88',
- ayin:'M84 50 A34 34 0 1 1 16 50 A34 34 0 1 1 84 50',
- qof:'M80 36 A30 22 0 1 1 20 36 A30 22 0 1 1 80 36 M50 12 V90',
  tsade:'M24 14 V66 H76 V14 M50 14 V66',
- nun:'M28 14 L50 42 M76 14 L28 88',
- aleph:'M26 18 H58 V82 H72 M40 50 H58',
  kaf:'M76 16 L28 50 L76 86 M54 32 V86',
- pe:'M18 20 H48 L80 84',
  waw:'M50 40 V90 M24 14 L50 40 L76 14',
- resh:'M34 88 V14 L74 32 L34 50',
- mem:'M16 34 L33 16 L50 34 L67 16 L84 34 M67 16 V88'
+ // turns: from the top, clockwise, by a quarter or a sixth
+ q4:{d:'M30 70 V20 A50 50 0 0 1 80 70 M69 59 L80 70 L91 59',m:'M30 70 H80',f:'M23 70 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0'},
+ q6:{d:'M30 72 V20 A52 52 0 0 1 75 46 M77.8 30.2 L75 46 L60 40.5',m:'M30 72 L75 46',f:'M23 72 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0'},
+ // mirrors: the dashed mirror line, and an arrow across it
+ mV:{d:'M16 50 H84 M28 38 L16 50 L28 62 M72 38 L84 50 L72 62',m:'M50 6 V94'},
+ mH:{d:'M50 16 V84 M38 28 L50 16 L62 28 M38 72 L50 84 L62 72',m:'M6 50 H94'},
+ mD:{d:'M25 75 L75 25 M61 25 H75 V39 M25 61 V75 H39',m:'M8 8 L92 92'},
+ mA:{d:'M25 25 L75 75 M25 39 V25 H39 M61 75 H75 V61',m:'M92 8 L8 92'},
+ // invert: dark becomes light
+ inv:{d:'M86 50 A36 36 0 1 1 14 50 A36 36 0 1 1 86 50',f:'M50 14 A36 36 0 0 0 50 86 Z'},
+ // flatten: everything pressed against one line
+ fD:{d:'M30 12 V58 M70 12 V58 M19 47 L30 58 L41 47 M59 47 L70 58 L81 47 M12 80 H88'},
+ fL:{d:'M88 30 H42 M88 70 H42 M53 19 L42 30 L53 41 M53 59 L42 70 L53 81 M20 12 V88'},
+ // shifts
+ sR:{d:'M14 50 H84 M66 32 L84 50 L66 68'},
+ sD:{d:'M50 14 V84 M32 66 L50 84 L68 66'},
+ sS:{d:'M32 19 L68 81 M71 63 L68 81 L51 75'},
+ // binding: left circle is the rune on the altar, right circle its partner; the filled part is kept
+ bOr:{d:VENN,f:VENN,w:5},
+ bAnd:{d:VENN,f:LENS,w:5},
+ bXor:{d:VENN,f:VENN,r:'evenodd',w:5},
+ bSub:{d:VENN,f:C1+' '+LENS,r:'evenodd',w:5}
 };
-const glyph=p=>`<svg class="gl" viewBox="0 0 100 100" aria-hidden="true"><path d="${GL[p]}"/></svg>`;
+const glyph=p=>{const o=GL[p];
+ if(typeof o==='string')return `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true"><path d="${o}"/></svg>`;
+ return `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true" style="stroke-linecap:round;stroke-linejoin:round">`+
+  (o.f?`<path d="${o.f}" fill-rule="${o.r||'nonzero'}" style="fill:currentColor;stroke:none;opacity:.7"/>`:'')+
+  (o.m?`<path d="${o.m}" style="stroke-width:4;stroke-dasharray:6 8;opacity:.7"/>`:'')+
+  `<path d="${o.d}"${o.w?` style="stroke-width:${o.w}"`:''}/></svg>`};
 
-// ---------- spells (names and glyphs hide what they do) ----------
+// ---------- spells ----------
+// n is the name shown under the glyph (elder spells have none).
 // f holds what a spell does on each stone; a spell with nothing for a stone is silent there
 const invf=r=>r.map(v=>1-v);
 const turn=SQ.about([0,-1,1,0]);
 const SP={
- turn:{p:'pe',t:'sym',f:{sq:turn}},
- hturn:{p:'resh',t:'sym',f:{hx:HX.about(HR)}},
- mh:{p:'qof',t:'mir',f:{sq:SQ.about([-1,0,0,1]),hx:HX.about(HF)}},
- mv:{p:'nun',t:'mir',f:{sq:SQ.about([1,0,0,-1]),hx:HX.about([1,1,0,-1])}},
- md:{p:'het',t:'mir',f:{sq:SQ.about([0,1,1,0])}},
- ma:{p:'samekh',t:'mir',f:{sq:SQ.about([0,-1,-1,0])}},
- inv:{p:'aleph',t:'inv',f:{sq:invf,hx:invf}},
- fd:{p:'he',t:'flat',f:{sq:r=>SQ.mp(r,(x,y)=>[x,3])}},
- fl:{p:'zayin',t:'flat',f:{sq:r=>SQ.mp(r,(x,y)=>[1,y])}},
- dr:{p:'gimel',t:'drift',f:{sq:r=>SQ.mp(r,(x,y)=>[x+1,y]),hx:r=>HX.mp(r,(x,y)=>[x+1,y])}},
- dd:{p:'lamed',t:'drift',f:{sq:r=>SQ.mp(r,(x,y)=>[x,y+1])}},
- hdd:{p:'mem',t:'drift',f:{hx:r=>HX.mp(r,(x,y)=>[x,y+1])}},
- or:{p:'ayin',t:'bin',g:(a,b)=>a.map((v,i)=>v|b[i])},
- and:{p:'he2',t:'bin',g:(a,b)=>a.map((v,i)=>v&b[i])},
- xor:{p:'tet',t:'bin',g:(a,b)=>a.map((v,i)=>v^b[i])},
- sub:{p:'dalet',t:'bin',g:(a,b)=>a.map((v,i)=>v&(1-b[i]))},
+ turn:{p:'q4',n:'Quarter turn',t:'sym',f:{sq:turn}},
+ hturn:{p:'q6',n:'Sixth turn',t:'sym',f:{hx:HX.about(HR)}},
+ mh:{p:'mV',n:'Mirror |',t:'mir',f:{sq:SQ.about([-1,0,0,1]),hx:HX.about(HF)}},
+ mv:{p:'mH',n:'Mirror —',t:'mir',f:{sq:SQ.about([1,0,0,-1]),hx:HX.about([1,1,0,-1])}},
+ md:{p:'mD',n:'Mirror \\',t:'mir',f:{sq:SQ.about([0,1,1,0])}},
+ ma:{p:'mA',n:'Mirror /',t:'mir',f:{sq:SQ.about([0,-1,-1,0])}},
+ inv:{p:'inv',n:'Invert',t:'inv',f:{sq:invf,hx:invf}},
+ fd:{p:'fD',n:'Flatten down',t:'flat',f:{sq:r=>SQ.mp(r,(x,y)=>[x,3])}},
+ fl:{p:'fL',n:'Flatten left',t:'flat',f:{sq:r=>SQ.mp(r,(x,y)=>[1,y])}},
+ dr:{p:'sR',n:'Shift right',t:'drift',f:{sq:r=>SQ.mp(r,(x,y)=>[x+1,y]),hx:r=>HX.mp(r,(x,y)=>[x+1,y])}},
+ dd:{p:'sD',n:'Shift down',t:'drift',f:{sq:r=>SQ.mp(r,(x,y)=>[x,y+1])}},
+ hdd:{p:'sS',n:'Shift down-right',t:'drift',f:{hx:r=>HX.mp(r,(x,y)=>[x,y+1])}},
+ or:{p:'bOr',n:'Merge',t:'bin',g:(a,b)=>a.map((v,i)=>v|b[i])},
+ and:{p:'bAnd',n:'Shared',t:'bin',g:(a,b)=>a.map((v,i)=>v&b[i])},
+ xor:{p:'bXor',n:'Unshared',t:'bin',g:(a,b)=>a.map((v,i)=>v^b[i])},
+ sub:{p:'bSub',n:'Subtract',t:'bin',g:(a,b)=>a.map((v,i)=>v&(1-b[i]))},
  whirl:{p:'shin',t:'mys',f:{sq:r=>turn(turn(turn(r)))}},
  som:{p:'waw',t:'mys',f:{sq:r=>turn(turn(r))}},
  glint:{p:'tsade',t:'mys',f:{sq:r=>SQ.mp(r,(x,y)=>[SQ.N-y,x])}},
@@ -339,6 +361,9 @@ const SHAPE=['turn','hturn','mh','mv','md','ma','inv','fd','fl','dr','dd','hdd']
 const canUse=(id,s)=>SP[id].t==='bin'||!!SP[id].f[s.id];
 const word=id=>glyph(SP[id].p);
 const incant=ids=>`<span class="inc">${ids.map(id=>glyph(SP[id].p)).join('')}</span>`;
+// a glyph with its name underneath, for spell buttons
+const lbl=id=>word(id)+(SP[id].n?`<span class="nm">${esc(SP[id].n)}</span>`:'');
+const tip=id=>SP[id].n?` title="${esc(SP[id].n)}"`:'';
 
 // ---------- runes ----------
 let pin=OR(SQ.poly([2,1],[3,1]),SQ.poly([2,1],[3,0])),a=pin;for(let i=0;i<3;i++){a=turn(a);pin=OR(pin,a)}
@@ -370,7 +395,7 @@ const UNL=[
  {at:11,sp:MYS,pre:['crown']},
  {at:13,hx:1,sp:['hturn','hdd'],pre:['trisk','feather','cell']}
 ];
-const usay=u=>[u.hx?'<b>the Honeycomb stone</b>':'',(u.sp||[]).length?`new spells ${u.sp.map(word).join('')}`:'',u.pool?'<b>the Scrying pool</b>':'',u.lab?'<b>the Lab</b>':'',...(u.pre||[]).map(p=>`the rune <b>${esc(PRE[p][0])}</b>`)].filter(Boolean).join(', ');
+const usay=u=>[u.hx?'<b>the Honeycomb stone</b>':'',(u.sp||[]).length?`new spells ${u.sp.map(id=>word(id)+(SP[id].n?' '+esc(SP[id].n):'')).join(SP[u.sp[0]].n?', ':'')}`:'',u.pool?'<b>the Scrying pool</b>':'',u.lab?'<b>the Lab</b>':'',...(u.pre||[]).map(p=>`the rune <b>${esc(PRE[p][0])}</b>`)].filter(Boolean).join(', ');
 
 // ---------- spellbook pages ----------
 // id, title, task (says exactly what to do), needs (a spell id, 'pool', 'lab', 'mys', 'hx' or 'el'), glyph (elder pages), wisdom shown once done
@@ -490,8 +515,8 @@ const ring='<circle class="ring" cx="200" cy="200" r="196"/><circle class="ring"
 const thumb=k=>{const s=gk(k);return `<svg class="th ${s.id}" viewBox="0 0 400 400" aria-hidden="true">${s.edgesB(k,'e')}${s.dotsSvg}</svg>`};
 
 // ---------- feedback ----------
-let tt;
-function toast(h){const t=$('toast');t.innerHTML=t.classList.contains('on')?t.innerHTML+'<hr>'+h:h;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),6000)}
+let tt,toastQ=null; // toastQ: pop-ups held back while an incantation plays out
+function toast(h){if(toastQ){toastQ.push(h);return}const t=$('toast');t.innerHTML=t.classList.contains('on')?t.innerHTML+'<hr>'+h:h;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),6000)}
 const say=h=>{$('msg').innerHTML=h};
 const note=h=>{const m=$('msg');m.innerHTML=(m.innerHTML?m.innerHTML+'<br>':'')+h};
 // a rune is "your own" if it is not a shelf rune turned, flipped or shifted
@@ -569,7 +594,8 @@ function castQueue(){
  if(drafting){say('Finish your rune before casting. Press <b>Finish rune</b>.');return}
  if(!queue.length){say('Choose spells to write an incantation, then press Cast.');return}
  if(queue.some(id=>SP[id].t==='bin')&&!partner){say('This incantation has a binding spell, which needs a partner rune. Choose one on the Rune shelf.');return}
- const ids=queue.slice(),k0=K(cur);
+ stopPlay();
+ const ids=queue.slice(),k0=K(cur),t0=trail.length,tq=ids.length>1?(toastQ=[]):null;
  snap();say('');
  for(const id of ids){
   const sp=SP[id],b=K(cur);
@@ -591,7 +617,25 @@ function castQueue(){
    note(`✧ <b>The rune stabilizes.</b> ${incant(ids)} returned it to its shape${isNew?'':' (you found this one before)'}.`);
   }else note(always?`The rune is unchanged, but these words would leave <i>any</i> rune unchanged.`:'The rune is unchanged.');
  }
- renderLive(fx);
+ toastQ=null;
+ if(!tq){renderLive(fx);return}
+ playCast(t0,ids.length,fx,$('msg').innerHTML,tq);
+}
+// Everything above is already decided; this only shows it slowly. The altar shows each step of
+// a longer incantation for a moment, with that spell lit in the incantation, before the result.
+// Messages and pop-ups wait for the end. Any click skips to the end.
+const STEP=1000;
+let play=null;
+function stopPlay(){if(!play)return;const p=play;play=null;p.T.forEach(clearTimeout);p.done()}
+function playCast(t0,n,fx,msgH,tq){
+ const T=[];let landed=false;
+ const step=i=>{renderBoard('cast',trail[t0+i].k);renderTrail(t0+i+1);renderQueue(i)};
+ const land=f=>{landed=true;say(msgH);tq.forEach(toast);renderLive(f)};
+ play={T,done:()=>{if(!landed)land();renderQueue()}};
+ say('');step(0);
+ for(let i=1;i<n-1;i++)T.push(setTimeout(()=>step(i),STEP*i));
+ T.push(setTimeout(()=>{land(fx);renderQueue(n-1)},STEP*(n-1)));
+ T.push(setTimeout(()=>{play=null;renderQueue()},STEP*n));
 }
 // pages that depend on a single cast
 function checkCast(id,b,a){
@@ -641,19 +685,20 @@ function renderWall(k,e){
 // the incantations a rune stabilizes under, as chips
 const stillChips=L=>`<div class="chips">${L.map(w=>`<span class="chip">${w.split(' ').map(word).join('')}</span>`).join('')}</div>`;
 // fx: 'cast' gives the new rune a brief glow; 'hold' a longer glow and a halo
-function renderBoard(fx){
- const k=K(cur),e=drafting?null:element(k);
+// pk: show this rune instead of the current one (a step of an incantation playing out)
+function renderBoard(fx,pk){
+ const k=pk||K(cur),e=drafting?null:element(k);
  board.setAttribute('class',g.id);
  board.setAttribute('aria-label',`Rune drawing grid: ${g.name}`);
  board.innerHTML=ring+(fx==='hold'?'<circle class="halo" cx="200" cy="200" r="120"/>':'')+g.ghost+g.frameB+`<g class="rn${drafting?' draft':fx?' '+fx:''}">${g.edgesB(k,'e')}</g>`+g.dotsSvg;
  board.style.setProperty('--elg',e?`color-mix(in srgb,${elc(e)} 75%,transparent)`:'var(--glow)');
  board.style.setProperty('--elc',e?elc(e):'var(--acc)');
  $('stillbox').style.setProperty('--elc',e?elc(e):'var(--line)');
- discoverEl(e,k);checkRune(k);
+ if(!pk){discoverEl(e,k);checkRune(k)}
  renderWall(k,e);
  $('elem').innerHTML=drafting?'<span class="mute">Unfinished rune. Press <b>Finish rune</b> when it is done to learn its element.</span>':e?`${sw(e)}Element: <b>${eln(e)}</b>`:'<span class="mute">An empty altar has no element.</span>';
  $('finish').hidden=!drafting;
- const L=!drafting&&st.still[k];
+ const L=!drafting&&!pk&&st.still[k];
  $('stillbox').hidden=!(L&&L.length);
  if(L&&L.length)$('stillbox').innerHTML=`<b>This rune stabilizes under:</b>${stillChips(L)}`;
 }
@@ -665,32 +710,34 @@ function renderStones(){
 // ---------- render: spells ----------
 function btn(id){
  const o=spOpen(id),sp=SP[id],f=st.found['m_'+id];
- return `<button class="spell${sp.t==='mys'?' mys':''}" data-c="${id}" ${o?'':'disabled'} aria-label="${o?'Spell glyph '+sp.p:'Sleeping spell'}"${o?'':` title="Sleeps until ${spAt(id)} pages"`}>${o?word(id):'<span>sleeping</span>'}${f?`<span class="rc">${incant(f.recipe)}</span>`:''}</button>`;
+ return `<button class="spell${sp.t==='mys'?' mys':''}" data-c="${id}" ${o?'':'disabled'} aria-label="${o?(sp.n?'Spell: '+esc(sp.n):'Elder spell'):'Sleeping spell'}"${o?'':` title="Sleeps until ${spAt(id)} pages"`}>${o?lbl(id):'<span>sleeping</span>'}${f?`<span class="rc">${incant(f.recipe)}</span>`:''}</button>`;
 }
 function renderSpells(){
  const mysOpen=spOpen('whirl'),here=SHAPE.filter(id=>canUse(id,g));
  $('spellpanel').innerHTML=`
  <div class="grp"><h3>Incantation</h3><div id="qbox"></div></div>
  <div class="grp"><h3>Spells</h3><div class="spells">${here.map(btn).join('')}</div></div>
- <div class="grp"><h3>Binding spells</h3><p class="mute small" style="margin:0 0 8px">These call on a second rune from the same stone.</p><div class="spells">${BIN.map(btn).join('')}</div>
+ <div class="grp"><h3>Binding spells</h3><p class="mute small" style="margin:0 0 8px">These call on a second rune from the same stone. In each picture the left circle is the rune on the altar, the right circle is its partner, and the filled part is what remains.</p><div class="spells">${BIN.map(btn).join('')}</div>
   <div class="partner">${partner?thumb(partner):'<span class="th" style="display:grid;place-items:center;width:60px;height:60px" aria-hidden="true">?</span>'}
   <div style="flex:1 1 160px"><b>Partner rune</b><br><span class="mute small">${partner?'Bound to your binding spells.':'None yet. Choose one on the Rune shelf.'}</span></div>
   <button class="btn" id="pcopy">Copy current rune</button></div></div>
  <div class="grp"><h3>Elder spells</h3>${g!==SQ?'<p class="mute small" style="margin:0">The elder spells answer only on the Square stone.</p>':mysOpen?`<div class="spells">${MYS.map(btn).join('')}</div>`:`<p class="mute small" style="margin:0">Five elder spells sleep until your spellbook holds ${UNL[8].at} pages.</p>`}</div>`;
  renderQueue();
 }
-function renderQueue(){
+// hi: the step being shown while an incantation plays out, highlighted
+function renderQueue(hi){
  const q=$('qbox');if(!q)return;
  q.className='qbox';
- q.innerHTML=`<div class="chips" aria-live="polite">${queue.length?queue.map(id=>`<span class="chip">${word(id)}</span>`).join('<span aria-hidden="true">·</span>'):'<span class="mute small">Choose spells below, in the order to speak them.</span>'}</div>
+ q.innerHTML=`<div class="chips" aria-live="polite">${queue.length?queue.map((id,i)=>`<span class="chip${i===hi?' on':''}"${tip(id)}>${word(id)}</span>`).join('<span aria-hidden="true">·</span>'):'<span class="mute small">Choose spells below, in the order to speak them.</span>'}</div>
  <div class="tools"><button class="btn main" id="qcast"${drafting||!queue.length?' disabled':''}>Cast</button><button class="btn" id="qback"${queue.length?'':' disabled'}>Erase last</button><button class="btn" id="qclear"${queue.length?'':' disabled'}>Erase all</button>${drafting?'<span class="mute small" style="align-self:center">Finish your rune to cast.</span>':''}</div>`;
 }
 
 // ---------- render: trail ----------
-function renderTrail(){
- const off=Math.max(0,trail.length-40);
- $('trail').innerHTML=trail.slice(off).map((x,i)=>{i+=off;
-  return (x.s?`<div class="ar">${glyph(SP[x.s].p)}</div>`:'')+`<div class="ti${i===trail.length-1?' now':''}">${thumb(x.k)}</div>`}).join('');
+// n: how much of the trail to show (all of it, unless an incantation is still playing out)
+function renderTrail(n=trail.length){
+ const T=trail.slice(0,n),off=Math.max(0,T.length-40);
+ $('trail').innerHTML=T.slice(off).map((x,i)=>{i+=off;
+  return (x.s?`<div class="ar"${tip(x.s)}>${glyph(SP[x.s].p)}</div>`:'')+`<div class="ti${i===T.length-1?' now':''}">${thumb(x.k)}</div>`}).join('');
  const t=$('trail');t.scrollLeft=t.scrollWidth;
 }
 
@@ -752,10 +799,10 @@ function renderLab(){
  const el=$('t-lab');
  if(!labOpen()){el.innerHTML=`<div class="panel"><h2>The lab</h2><p class="mute">The lab is sealed. Something stirs at ${UNL[7].at} spellbook pages.</p></div>`;return}
  const pal=[...SHAPE,...MYS].filter(id=>spOpen(id)&&canUse(id,g));
- const ch=s=>`<button class="chain${lab.side===s?' act':''}" data-side="${s}"><b>Incantation ${s==='L'?'I':'II'}</b> <span class="mute small">${lab.side===s?'(writing here)':'(tap to write here)'}</span><div class="chips">${lab[s].length?lab[s].map(id=>`<span class="chip">${glyph(SP[id].p)}</span>`).join('<span aria-hidden="true">·</span>'):'<span class="mute">Silence</span>'}</div></button>`;
+ const ch=s=>`<button class="chain${lab.side===s?' act':''}" data-side="${s}"><b>Incantation ${s==='L'?'I':'II'}</b> <span class="mute small">${lab.side===s?'(writing here)':'(tap to write here)'}</span><div class="chips">${lab[s].length?lab[s].map(id=>`<span class="chip"${tip(id)}>${glyph(SP[id].p)}</span>`).join('<span aria-hidden="true">·</span>'):'<span class="mute">Silence</span>'}</div></button>`;
  el.innerHTML=`<div class="panel"><h2>The lab</h2><p class="mute" style="margin:4px 0 12px">Write two incantations, spoken left to right. The lab speaks both over ${tests().length} runes of the ${g.name}.</p>
  <div class="lab">${ch('L')}${ch('R')}</div>
- <div class="spells" style="margin-top:12px">${pal.map(id=>`<button class="spell${SP[id].t==='mys'?' mys':''}" data-add="${id}">${word(id)}</button>`).join('')}</div>
+ <div class="spells" style="margin-top:12px">${pal.map(id=>`<button class="spell${SP[id].t==='mys'?' mys':''}" data-add="${id}">${lbl(id)}</button>`).join('')}</div>
  <div class="tools" style="justify-content:flex-start"><button class="btn" id="lback">Erase last word</button><button class="btn" id="lclear">Erase all</button><button class="btn" id="lswap">Swap I and II</button><button class="btn main" id="lgo">Speak both</button></div>
  <div id="labout"></div></div>`;
 }
@@ -793,21 +840,21 @@ function renderStatic(){if(g!==SQ&&!hxOpen()){useStone(SQ,'');return}renderStone
 let drag=null;
 function near(e){const b=board.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*400,py=(e.clientY-b.top)/b.height*400;
  let best=null,bd=.42*g.S;for(const[x,y,p,q]of g.dots){const d=Math.hypot(px-p,py-q);if(d<bd){bd=d;best=[x,y]}}return best}
-board.addEventListener('pointerdown',e=>{const d=near(e);if(!d)return;e.preventDefault();board.setPointerCapture(e.pointerId);drag={at:d,mode:null}});
+board.addEventListener('pointerdown',e=>{stopPlay();const d=near(e);if(!d)return;e.preventDefault();board.setPointerCapture(e.pointerId);drag={at:d,mode:null}});
 board.addEventListener('pointermove',e=>{
  if(!drag)return;const d=near(e);if(!d)return;
  let[x,y]=drag.at;const dx=d[0]-x,dy=d[1]-y;if(!dx&&!dy)return;
  // fill in a straight run of edges; any other jump just moves the pen
  const n=Math.max(Math.abs(dx),Math.abs(dy)),sx=dx/n,sy=dy/n;
  if(!Number.isInteger(sx)||!Number.isInteger(sy)||g.eid(x,y,x+sx,y+sy)===undefined){drag.at=d;return}
- for(let i=0;i<n;i++){const j=g.eid(x,y,x+sx,y+sy);if(drag.mode===null){drag.mode=cur[j]?0:1;snap();say('');drafting=true}cur[j]=drag.mode;x+=sx;y+=sy}
+ for(let i=0;i<n;i++){const j=g.eid(x,y,x+sx,y+sy);if(drag.mode===null){drag.mode=cur[j]?0:1;snap();say('');drafting=true;queue=[]}cur[j]=drag.mode;x+=sx;y+=sy}
  drag.at=[x,y];renderLive();
 });
 const endDrag=()=>{drag=null};
 board.addEventListener('pointerup',endDrag);board.addEventListener('pointercancel',endDrag);
 
 $('undo').onclick=()=>{const h=hist.pop();if(!h)return;cur=h.r;trail=h.t;drafting=!!h.d;say('');renderLive()};
-$('clear').onclick=()=>{snap();cur=g.blank();drafting=true;say('Draw a new rune, then press <b>Finish rune</b>.');renderLive()};
+$('clear').onclick=()=>{snap();cur=g.blank();drafting=true;queue=[];say('Draw a new rune, then press <b>Finish rune</b>.');renderLive()};
 $('finish').onclick=finish;
 $('save').onclick=()=>{if(drafting){say('Finish your rune before saving it.');return}$('saverow').classList.toggle('on');$('savename').focus()};
 const doSave=()=>{const n=$('savename').value.trim()||'Rune '+(st.shelf.length+1);st.shelf.push({n,k:K(cur)});save();$('savename').value='';$('saverow').classList.remove('on');renderShelf();say(`<b>${esc(n)}</b> rests on your shelf.`)};
@@ -817,6 +864,8 @@ $('orbitbtn').onclick=()=>{poolOn=!poolOn;renderPool();if(poolOn)$('orbit').scro
 // leaving the Spellbook tab after looking at it clears the "new" marks
 let lastTab='book';
 function seenPages(tab){if(lastTab==='book'&&tab!=='book'){Object.values(st.found).forEach(f=>delete f.nw);save();renderBook();renderProgress()}lastTab=tab}
+// any click while an incantation is playing out skips to its end, before the click is handled
+document.addEventListener('click',stopPlay,true);
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.c)addSpell(t.dataset.c);
@@ -825,7 +874,7 @@ document.addEventListener('click',e=>{
  else if(t.id==='qclear'){queue=[];renderQueue()}
  else if(t.dataset.stone)useStone(t.dataset.stone==='hx'?HX:SQ);
  else if(t.id==='pcopy'){if(drafting){say('Finish your rune before making it a partner.');return}partner=K(cur);renderSpells();say('')}
- else if(t.dataset.load){const k=t.dataset.load;useStone(gk(k),'');snap();setRune(R(k),`<b>${esc(t.dataset.n)}</b> is on the altar.`);board.scrollIntoView({behavior:'smooth',block:'nearest'})}
+ else if(t.dataset.load){const k=t.dataset.load;useStone(gk(k),'');snap();queue=[];setRune(R(k),`<b>${esc(t.dataset.n)}</b> is on the altar.`);board.scrollIntoView({behavior:'smooth',block:'nearest'})}
  else if(t.dataset.part)setPartner(t.dataset.part);
  else if(t.dataset.del){st.shelf.splice(+t.dataset.del,1);save();renderShelf()}
  else if(t.dataset.t){document.querySelectorAll('.tab[data-t]').forEach(b=>b.setAttribute('aria-selected',b===t));['book','shelf','lab'].forEach(x=>$('t-'+x).hidden=x!==t.dataset.t);seenPages(t.dataset.t)}
